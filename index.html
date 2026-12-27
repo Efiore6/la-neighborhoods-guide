@@ -1,1 +1,65 @@
-PLACEHOLDER - will replace with full content
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA Neighborhoods Guide + Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f5f7fa; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  h1 { margin: 0 0 8px; }
+  .note { background: white; padding: 16px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  #map { height: 500px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card { background: white; padding: 16px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; border-left: 4px solid #007bff; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+  .card h3 { margin: 0 0 8px; }
+  .tags { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tag { background: #e9ecef; padding: 2px 8px; border-radius: 12px; font-size: 0.8em; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>LA Neighborhoods Map + Guide</h1>
+  <div class="note">
+    <strong>You mainly know Venice Beach.</strong> Map below shows relative locations. Click markers or cards.<br>
+    Priorities: <strong>walkable (top)</strong>, evening options without a car, easy to meet people.<br>
+    Map uses Carto tiles (should load reliably). Markers are approximate centers for orientation.
+  </div>
+  <div id="map"></div>
+  <div class="grid" id="cards"></div>
+</div>
+<script>
+const neighborhoods = [
+  {name: "Venice", lat: 33.9908, lng: -118.4592, tags: ["Known", "Walkable", "Beach"], summary: "Bohemian beach energy you already sampled. Abbot Kinney + canals quieter than boardwalk. Strong evening options on foot."},
+  {name: "Santa Monica", lat: 34.0195, lng: -118.4912, tags: ["Beach", "Walkable"], summary: "More polished, touristy beach city. Promenade + pier. Very walkable near the beach. Your unknown so far."},
+  {name: "Marina del Rey", lat: 33.9803, lng: -118.4517, tags: ["Marina", "Newer"], summary: "Harbor/marina vibe, more condo-oriented, quieter than Venice boardwalk. Close to Venice."},
+  {name: "Mar Vista", lat: 34.0047, lng: -118.4309, tags: ["Residential", "Value"], summary: "Inland from Venice. More local, residential, often better value. Quieter streets."},
+  {name: "Culver City", lat: 34.0211, lng: -118.3965, tags: ["Transit", "Growing"], summary: "Own city, walkable downtown near Metro E Line, studios nearby. Good balance."},
+  {name: "West Hollywood", lat: 34.0900, lng: -118.3617, tags: ["Social", "Nightlife"], summary: "Dense, walkable, high social energy. Not beach. Easy to meet people."},
+  {name: "Silver Lake", lat: 34.0869, lng: -118.2702, tags: ["Hip", "Eastside"], summary: "Hip, hilly, reservoir area. More east, creative vibe. Further from beach."},
+  {name: "Brentwood", lat: 34.0522, lng: -118.4741, tags: ["Upscale", "Residential"], summary: "Quiet, upscale residential. Near Santa Monica. Calmer, less dense evenings."}
+];
+
+const map = L.map('map').setView([33.9908, -118.4592], 12);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+const cards = document.getElementById('cards');
+neighborhoods.forEach(n => {
+  const marker = L.marker([n.lat, n.lng]).addTo(map)
+    .bindPopup('<b>' + n.name + '</b><br>' + n.summary);
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = '<h3>' + n.name + '</h3><div class="tags">' + n.tags.map(t => '<span class="tag">' + t + '</span>').join('') + '</div><p>' + n.summary + '</p>';
+  card.onclick = () => { map.setView([n.lat, n.lng], 14); marker.openPopup(); };
+  cards.appendChild(card);
+});
+</script>
+</body>
+</html>
