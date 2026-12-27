@@ -9,8 +9,8 @@
   .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
   h1 { margin: 0 0 8px; }
   .note { background: white; padding: 16px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  .map-wrap { background: white; padding: 12px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; }
-  .map-wrap img { max-width: 100%; height: auto; border-radius: 8px; }
+  .map-wrap { background: white; padding: 12px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; overflow: hidden; }
+  .map-wrap img { width: 100%; height: 420px; object-fit: cover; object-position: center 65%; border-radius: 8px; }
   .section { margin-bottom: 24px; }
   .section h2 { margin: 0 0 12px; font-size: 1.2em; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
@@ -27,13 +27,13 @@
 <div class="container">
   <h1>LA Neighborhoods Guide</h1>
   <div class="note">
-    <strong>You mainly know Venice Beach.</strong> Focus on the coastal and nearby Westside (ignore the northern parkland on the map).<br>
+    <strong>You mainly know Venice Beach.</strong> Map is cropped to the relevant coastal + nearby Westside (northern parkland is out of frame).<br>
     Priorities: <strong>walkable (top)</strong>, evening options without a car, easy to meet people.<br>
     <strong>Color key:</strong> Blue = coastal / near Venice. Green = inland Westside. Purple = further east.
   </div>
   <div class="map-wrap">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/7/77/Map_of_Westside_area%2C_Los_Angeles_County.png" alt="Westside map. Focus on the coastal bottom half: Santa Monica north of Venice, Marina del Rey south of Venice, Culver City further east.">
-    <p style="font-size:0.85em; color:#666; margin:8px 0 0;">Westside overview (credit: LA Times / OSM, CC BY-SA). Ignore the northern Topanga area. Relevant zone is the coastal strip and just inland: Venice on the beach, Santa Monica just north, Marina just south, Culver City east of the 405.</p>
+    <img src="https://upload.wikimedia.org/wikipedia/commons/7/77/Map_of_Westside_area%2C_Los_Angeles_County.png" alt="Cropped Westside map focused on Santa Monica, Venice, Marina del Rey, Culver City and nearby areas.">
+    <p style="font-size:0.85em; color:#666; margin:8px 0 0;">Cropped to the useful zone (credit: LA Times / OSM, CC BY-SA). Venice is on the coast, Santa Monica just north, Marina del Rey just south, Culver City further east of the 405.</p>
   </div>
 
   <div class="section">
