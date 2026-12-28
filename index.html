@@ -3,96 +3,146 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LA Neighborhoods Guide</title>
+<title>LA Neighborhoods + Property Pins</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f5f7fa; }
-  .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 16px; }
   h1 { margin: 0 0 8px; }
-  .note { background: white; padding: 16px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  .map-wrap { background: white; padding: 12px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; overflow: hidden; }
-  .map-wrap img { width: 100%; height: 420px; object-fit: cover; object-position: center 65%; border-radius: 8px; }
-  .section { margin-bottom: 24px; }
-  .section h2 { margin: 0 0 12px; font-size: 1.2em; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-  .card { background: white; padding: 16px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 6px solid #007bff; }
+  .note { background: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.95em; }
+  #map { height: 480px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .form-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1em; }
+  input[name=name] { width: 140px; }
+  input[name=address] { flex: 1; min-width: 220px; }
+  button { padding: 10px 16px; background: #0d6efd; color: white; border: none; border-radius: 8px; cursor: pointer; }
+  button.clear { background: #6c757d; }
+  .pins { background: white; padding: 12px; border-radius: 10px; margin-bottom: 20px; }
+  .pin-item { padding: 6px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+  .section { margin-top: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .card { background: white; padding: 14px; border-radius: 10px; border-left: 5px solid #0d6efd; }
   .card.coastal { border-left-color: #0d6efd; }
   .card.inland { border-left-color: #198754; }
   .card.east { border-left-color: #6f42c1; }
-  .card h3 { margin: 0 0 8px; }
-  .tags { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-  .tag { background: #e9ecef; padding: 2px 8px; border-radius: 12px; font-size: 0.8em; }
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>LA Neighborhoods Guide</h1>
+  <h1>LA Neighborhoods + Property Pins</h1>
   <div class="note">
-    <strong>You mainly know Venice Beach.</strong> Map is cropped to the relevant coastal + nearby Westside (northern parkland is out of frame).<br>
-    Priorities: <strong>walkable (top)</strong>, evening options without a car, easy to meet people.<br>
-    <strong>Color key:</strong> Blue = coastal / near Venice. Green = inland Westside. Purple = further east.
+    Interactive map centered on Venice. Add named properties below — they save in this browser.<br>
+    Priorities: walkable, evening options without a car, easy to meet people.
   </div>
-  <div class="map-wrap">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/7/77/Map_of_Westside_area%2C_Los_Angeles_County.png" alt="Cropped Westside map focused on Santa Monica, Venice, Marina del Rey, Culver City and nearby areas.">
-    <p style="font-size:0.85em; color:#666; margin:8px 0 0;">Cropped to the useful zone (credit: LA Times / OSM, CC BY-SA). Venice is on the coast, Santa Monica just north, Marina del Rey just south, Culver City further east of the 405.</p>
+  <div id="map"></div>
+
+  <div class="form-row">
+    <input type="text" id="pinName" placeholder="Short name (e.g. Canal House)">
+    <input type="text" id="pinAddress" placeholder="Full address">
+    <button onclick="addPin()">Add pin</button>
+    <button class="clear" onclick="clearPins()">Clear all</button>
   </div>
+  <div class="pins" id="pinList"><strong>Your pins:</strong> (none yet)</div>
 
   <div class="section">
-    <h2 style="color:#0d6efd;">Coastal / Near Venice (blue)</h2>
+    <h2 style="color:#0d6efd;">Coastal / Near Venice</h2>
     <div class="grid">
-      <div class="card coastal">
-        <h3>Venice</h3>
-        <div class="tags"><span class="tag">Known</span><span class="tag">Walkable</span><span class="tag">Beach</span></div>
-        <p>Bohemian beach energy you already sampled. Abbot Kinney + canals quieter than boardwalk. Strong evening options on foot.</p>
-      </div>
-      <div class="card coastal">
-        <h3>Santa Monica</h3>
-        <div class="tags"><span class="tag">Beach</span><span class="tag">Walkable</span></div>
-        <p>More polished, touristy beach city. Promenade + pier. Very walkable near the beach. Just north of Venice.</p>
-      </div>
-      <div class="card coastal">
-        <h3>Marina del Rey</h3>
-        <div class="tags"><span class="tag">Marina</span><span class="tag">Newer</span></div>
-        <p>Harbor/marina vibe, more condo-oriented, quieter than Venice boardwalk. Immediately south of Venice.</p>
-      </div>
+      <div class="card coastal"><strong>Venice</strong><br>Bohemian beach energy you already liked. Abbot Kinney + canals quieter than boardwalk.</div>
+      <div class="card coastal"><strong>Santa Monica</strong><br>Polished beach city. Promenade + pier. Just north of Venice.</div>
+      <div class="card coastal"><strong>Marina del Rey</strong><br>Harbor vibe, more condo. Immediately south of Venice.</div>
     </div>
   </div>
-
   <div class="section">
-    <h2 style="color:#198754;">Inland Westside (green)</h2>
+    <h2 style="color:#198754;">Inland Westside</h2>
     <div class="grid">
-      <div class="card inland">
-        <h3>Mar Vista</h3>
-        <div class="tags"><span class="tag">Residential</span><span class="tag">Value</span></div>
-        <p>Inland from Venice (east, still mostly west of 405). More local, residential, often better value. Quieter streets.</p>
-      </div>
-      <div class="card inland">
-        <h3>Culver City</h3>
-        <div class="tags"><span class="tag">Transit</span><span class="tag">Growing</span></div>
-        <p>Own city, walkable downtown near Metro E Line, studios nearby. East of the 405 from Venice/Mar Vista.</p>
-      </div>
-      <div class="card inland">
-        <h3>Brentwood</h3>
-        <div class="tags"><span class="tag">Upscale</span><span class="tag">Residential</span></div>
-        <p>Quiet, upscale residential. Inland near Santa Monica. Calmer, less dense evenings.</p>
-      </div>
+      <div class="card inland"><strong>Mar Vista</strong><br>Inland from Venice. Residential, often better value.</div>
+      <div class="card inland"><strong>Culver City</strong><br>Walkable downtown near Metro E Line. East of the 405.</div>
+      <div class="card inland"><strong>Brentwood</strong><br>Quiet upscale residential near Santa Monica.</div>
     </div>
   </div>
-
   <div class="section">
-    <h2 style="color:#6f42c1;">Further East (purple)</h2>
+    <h2 style="color:#6f42c1;">Further East</h2>
     <div class="grid">
-      <div class="card east">
-        <h3>West Hollywood</h3>
-        <div class="tags"><span class="tag">Social</span><span class="tag">Nightlife</span></div>
-        <p>Dense, walkable, high social energy. Not beach. Further east. Easy to meet people.</p>
-      </div>
-      <div class="card east">
-        <h3>Silver Lake</h3>
-        <div class="tags"><span class="tag">Hip</span><span class="tag">Eastside</span></div>
-        <p>Hip, hilly, reservoir area. More east, creative vibe. Further from the beach.</p>
-      </div>
+      <div class="card east"><strong>West Hollywood</strong><br>Dense, social, nightlife. Not beach.</div>
+      <div class="card east"><strong>Silver Lake</strong><br>Hip, hilly, reservoir. More east.</div>
     </div>
   </div>
 </div>
+
+<script>
+const map = L.map('map').setView([33.9908, -118.4592], 13);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Tiles &copy; Esri',
+  maxZoom: 19
+}).addTo(map);
+
+// Neighborhood centers
+const hoods = [
+  {name: "Venice", lat: 33.9908, lng: -118.4592},
+  {name: "Santa Monica", lat: 34.0195, lng: -118.4912},
+  {name: "Marina del Rey", lat: 33.9803, lng: -118.4517},
+  {name: "Mar Vista", lat: 34.0047, lng: -118.4309},
+  {name: "Culver City", lat: 34.0211, lng: -118.3965},
+  {name: "West Hollywood", lat: 34.0900, lng: -118.3617},
+  {name: "Silver Lake", lat: 34.0869, lng: -118.2702},
+  {name: "Brentwood", lat: 34.0522, lng: -118.4741}
+];
+hoods.forEach(h => L.marker([h.lat, h.lng]).addTo(map).bindPopup('<b>' + h.name + '</b>'));
+
+let pins = JSON.parse(localStorage.getItem('laPins') || '[]');
+const pinLayer = L.layerGroup().addTo(map);
+
+function renderPins() {
+  pinLayer.clearLayers();
+  const list = document.getElementById('pinList');
+  if (!pins.length) { list.innerHTML = '<strong>Your pins:</strong> (none yet)'; return; }
+  list.innerHTML = '<strong>Your pins:</strong>';
+  pins.forEach((p, i) => {
+    const m = L.marker([p.lat, p.lng]).addTo(pinLayer).bindPopup('<b>' + p.name + '</b><br>' + p.address);
+    const div = document.createElement('div');
+    div.className = 'pin-item';
+    div.innerHTML = '<span>' + p.name + ' — ' + p.address + '</span><button onclick="removePin(' + i + ')">×</button>';
+    list.appendChild(div);
+  });
+}
+
+async function addPin() {
+  const name = document.getElementById('pinName').value.trim();
+  const address = document.getElementById('pinAddress').value.trim();
+  if (!name || !address) return alert('Need both name and address');
+  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(address);
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': 'LANeighborhoodGuide/1.0' } });
+    const data = await res.json();
+    if (!data.length) return alert('Address not found');
+    const pin = { name, address, lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    pins.push(pin);
+    localStorage.setItem('laPins', JSON.stringify(pins));
+    document.getElementById('pinName').value = '';
+    document.getElementById('pinAddress').value = '';
+    renderPins();
+    map.setView([pin.lat, pin.lng], 15);
+  } catch (e) {
+    alert('Geocoding failed. Try again or check the address.');
+  }
+}
+
+function removePin(i) {
+  pins.splice(i, 1);
+  localStorage.setItem('laPins', JSON.stringify(pins));
+  renderPins();
+}
+
+function clearPins() {
+  if (confirm('Clear all pins?')) {
+    pins = [];
+    localStorage.removeItem('laPins');
+    renderPins();
+  }
+}
+
+renderPins();
+</script>
 </body>
 </html>
