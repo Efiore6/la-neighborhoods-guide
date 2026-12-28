@@ -7,10 +7,13 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f5f7fa; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f5f7fa; color: #1a1a1a; }
   .container { max-width: 1200px; margin: 0 auto; padding: 16px; }
   h1 { margin: 0 0 8px; }
   .note { background: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.95em; }
+  .map-wrap { background: white; padding: 12px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; }
+  .map-wrap img { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .caption { font-size: 0.85em; color: #555; margin: 8px 0 0; }
   #map { height: 480px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
   .form-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
   input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1em; }
@@ -21,11 +24,18 @@
   .pins { background: white; padding: 12px; border-radius: 10px; margin-bottom: 20px; }
   .pin-item { padding: 6px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
   .section { margin-top: 24px; }
+  .section h2 { margin: 0 0 12px; font-size: 1.2em; color: #243044; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-  .card { background: white; padding: 14px; border-radius: 10px; border-left: 5px solid #0d6efd; }
-  .card.coastal { border-left-color: #0d6efd; }
-  .card.inland { border-left-color: #198754; }
-  .card.east { border-left-color: #6f42c1; }
+  .card { padding: 14px; border-radius: 10px; border-left: 5px solid #9aa3ad; }
+  .card.santa-monica { background: #efa07f; border-left-color: #c46a4a; }
+  .card.venice { background: #ebb1be; border-left-color: #c46d82; }
+  .card.marina { background: #cbb7d9; border-left-color: #8f74a8; }
+  .card.mar-vista { background: #f3ca6a; border-left-color: #c9a03a; }
+  .card.culver-city { background: #efa07f; border-left-color: #c46a4a; }
+  .card.unmapped { background: #e8eaed; border-left-color: #9aa3ad; }
+  .key { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; align-items: center; }
+  .key-item { display: inline-flex; align-items: center; gap: 6px; font-size: 0.92em; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.18); display: inline-block; }
 </style>
 </head>
 <body>
@@ -33,7 +43,21 @@
   <h1>LA Neighborhoods + Property Pins</h1>
   <div class="note">
     Interactive map centered on Venice. Add named properties below — they save in this browser.<br>
-    Priorities: walkable, evening options without a car, easy to meet people.
+    Priorities: walkable, evening options without a car, easy to meet people.<br>
+    The neighborhood map below is a north-up crop of The Westside Map, focused on Santa Monica, Venice, Marina del Rey, Mar Vista, and Culver City. Pacific Palisades is left out of frame. Santa Monica straddles I-10; Venice, Marina del Rey, Mar Vista, and Culver City are mostly south of it.<br>
+    <strong>Color key:</strong> tile shading matches The Westside Map. Santa Monica and Culver City share the same salmon fill on that map. Brentwood, West Hollywood, and Silver Lake are not on this crop, so those tiles stay neutral.
+    <div class="key" aria-label="Neighborhood color key">
+      <span class="key-item"><span class="swatch" style="background:#efa07f;"></span>Santa Monica</span>
+      <span class="key-item"><span class="swatch" style="background:#ebb1be;"></span>Venice</span>
+      <span class="key-item"><span class="swatch" style="background:#cbb7d9;"></span>Marina del Rey</span>
+      <span class="key-item"><span class="swatch" style="background:#f3ca6a;"></span>Mar Vista</span>
+      <span class="key-item"><span class="swatch" style="background:#efa07f;"></span>Culver City</span>
+      <span class="key-item"><span class="swatch" style="background:#e8eaed;"></span>Not shown on this map</span>
+    </div>
+  </div>
+  <div class="map-wrap">
+    <img src="westside-map.png" alt="North-up crop of The Westside Map showing Santa Monica, Venice, Marina del Rey, Mar Vista, Culver City, and labeled streets including I-10, I-405, Lincoln Blvd, Venice Blvd, and Washington Blvd.">
+    <p class="caption">Source: The Westside Map. Cropped to the five guide neighborhoods on this map: Santa Monica, Venice, Marina del Rey, Mar Vista, and Culver City. Venice is on the coast, Santa Monica just north, Marina del Rey just south, Culver City further east of the 405.</p>
   </div>
   <div id="map"></div>
 
@@ -46,26 +70,26 @@
   <div class="pins" id="pinList"><strong>Your pins:</strong> (none yet)</div>
 
   <div class="section">
-    <h2 style="color:#0d6efd;">Coastal / Near Venice</h2>
+    <h2>Coastal / Near Venice</h2>
     <div class="grid">
-      <div class="card coastal"><strong>Venice</strong><br>Bohemian beach energy you already liked. Abbot Kinney + canals quieter than boardwalk.</div>
-      <div class="card coastal"><strong>Santa Monica</strong><br>Polished beach city. Promenade + pier. Just north of Venice.</div>
-      <div class="card coastal"><strong>Marina del Rey</strong><br>Harbor vibe, more condo. Immediately south of Venice.</div>
+      <div class="card venice"><strong>Venice</strong><br>Bohemian beach energy you already liked. Abbot Kinney + canals quieter than boardwalk.</div>
+      <div class="card santa-monica"><strong>Santa Monica</strong><br>Polished beach city. Promenade + pier. Just north of Venice.</div>
+      <div class="card marina"><strong>Marina del Rey</strong><br>Harbor vibe, more condo. Immediately south of Venice.</div>
     </div>
   </div>
   <div class="section">
-    <h2 style="color:#198754;">Inland Westside</h2>
+    <h2>Inland Westside</h2>
     <div class="grid">
-      <div class="card inland"><strong>Mar Vista</strong><br>Inland from Venice. Residential, often better value.</div>
-      <div class="card inland"><strong>Culver City</strong><br>Walkable downtown near Metro E Line. East of the 405.</div>
-      <div class="card inland"><strong>Brentwood</strong><br>Quiet upscale residential near Santa Monica.</div>
+      <div class="card mar-vista"><strong>Mar Vista</strong><br>Inland from Venice. Residential, often better value.</div>
+      <div class="card culver-city"><strong>Culver City</strong><br>Walkable downtown near Metro E Line. East of the 405.</div>
+      <div class="card unmapped"><strong>Brentwood</strong><br>Quiet upscale residential near Santa Monica.</div>
     </div>
   </div>
   <div class="section">
-    <h2 style="color:#6f42c1;">Further East</h2>
+    <h2>Further East</h2>
     <div class="grid">
-      <div class="card east"><strong>West Hollywood</strong><br>Dense, social, nightlife. Not beach.</div>
-      <div class="card east"><strong>Silver Lake</strong><br>Hip, hilly, reservoir. More east.</div>
+      <div class="card unmapped"><strong>West Hollywood</strong><br>Dense, social, nightlife. Not beach.</div>
+      <div class="card unmapped"><strong>Silver Lake</strong><br>Hip, hilly, reservoir. More east.</div>
     </div>
   </div>
 </div>
