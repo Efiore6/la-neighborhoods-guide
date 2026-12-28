@@ -12,14 +12,15 @@
   h1 { margin: 0 0 8px; }
   .note { background: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.95em; }
   #map { height: 480px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-  .form-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-  input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1em; }
+  .form-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  input, select { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1em; }
   input[name=name] { width: 140px; }
-  input[name=address] { flex: 1; min-width: 220px; }
+  input[name=address] { flex: 1; min-width: 200px; }
   button { padding: 10px 16px; background: #0d6efd; color: white; border: none; border-radius: 8px; cursor: pointer; }
   button.clear { background: #6c757d; }
   .pins { background: white; padding: 12px; border-radius: 10px; margin-bottom: 20px; }
-  .pin-item { padding: 6px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+  .pin-item { padding: 6px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+  .color-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; margin-right: 8px; vertical-align: middle; }
   .section { margin-top: 24px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .card { background: white; padding: 14px; border-radius: 10px; border-left: 5px solid #0d6efd; }
@@ -32,7 +33,7 @@
 <div class="container">
   <h1>LA Neighborhoods + Property Pins</h1>
   <div class="note">
-    Interactive map centered on Venice. Add named properties below — they save in this browser.<br>
+    Interactive map centered on Venice. Add named properties with a color so they stand out.<br>
     Priorities: walkable, evening options without a car, easy to meet people.
   </div>
   <div id="map"></div>
@@ -40,6 +41,16 @@
   <div class="form-row">
     <input type="text" id="pinName" placeholder="Short name (e.g. Canal House)">
     <input type="text" id="pinAddress" placeholder="Full address">
+    <select id="pinColor">
+      <option value="#e74c3c">Red</option>
+      <option value="#f39c12">Orange</option>
+      <option value="#f1c40f">Yellow</option>
+      <option value="#2ecc71">Green</option>
+      <option value="#3498db">Blue</option>
+      <option value="#9b59b6">Purple</option>
+      <option value="#e91e63">Pink</option>
+      <option value="#1abc9c">Teal</option>
+    </select>
     <button onclick="addPin()">Add pin</button>
     <button class="clear" onclick="clearPins()">Clear all</button>
   </div>
@@ -77,7 +88,6 @@ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_M
   maxZoom: 19
 }).addTo(map);
 
-// Neighborhood centers
 const hoods = [
   {name: "Venice", lat: 33.9908, lng: -118.4592},
   {name: "Santa Monica", lat: 34.0195, lng: -118.4912},
@@ -88,7 +98,9 @@ const hoods = [
   {name: "Silver Lake", lat: 34.0869, lng: -118.2702},
   {name: "Brentwood", lat: 34.0522, lng: -118.4741}
 ];
-hoods.forEach(h => L.marker([h.lat, h.lng]).addTo(map).bindPopup('<b>' + h.name + '</b>'));
+hoods.forEach(h => L.circleMarker([h.lat, h.lng], {
+  radius: 8, fillColor: "#555", color: "#fff", weight: 2, fillOpacity: 0.8
+}).addTo(map).bindPopup('<b>' + h.name + '</b> (neighborhood)'));
 
 let pins = JSON.parse(localStorage.getItem('laPins') || '[]');
 const pinLayer = L.layerGroup().addTo(map);
@@ -99,10 +111,17 @@ function renderPins() {
   if (!pins.length) { list.innerHTML = '<strong>Your pins:</strong> (none yet)'; return; }
   list.innerHTML = '<strong>Your pins:</strong>';
   pins.forEach((p, i) => {
-    const m = L.marker([p.lat, p.lng]).addTo(pinLayer).bindPopup('<b>' + p.name + '</b><br>' + p.address);
+    const color = p.color || '#e74c3c';
+    L.circleMarker([p.lat, p.lng], {
+      radius: 10,
+      fillColor: color,
+      color: '#fff',
+      weight: 2,
+      fillOpacity: 0.9
+    }).addTo(pinLayer).bindPopup('<b>' + p.name + '</b><br>' + p.address);
     const div = document.createElement('div');
     div.className = 'pin-item';
-    div.innerHTML = '<span>' + p.name + ' — ' + p.address + '</span><button onclick="removePin(' + i + ')">×</button>';
+    div.innerHTML = '<span><span class="color-dot" style="background:' + color + '"></span>' + p.name + ' — ' + p.address + '</span><button onclick="removePin(' + i + ')">×</button>';
     list.appendChild(div);
   });
 }
@@ -110,13 +129,14 @@ function renderPins() {
 async function addPin() {
   const name = document.getElementById('pinName').value.trim();
   const address = document.getElementById('pinAddress').value.trim();
+  const color = document.getElementById('pinColor').value;
   if (!name || !address) return alert('Need both name and address');
   const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(address);
   try {
     const res = await fetch(url, { headers: { 'User-Agent': 'LANeighborhoodGuide/1.0' } });
     const data = await res.json();
     if (!data.length) return alert('Address not found');
-    const pin = { name, address, lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    const pin = { name, address, color, lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
     pins.push(pin);
     localStorage.setItem('laPins', JSON.stringify(pins));
     document.getElementById('pinName').value = '';
